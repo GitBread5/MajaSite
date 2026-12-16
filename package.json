@@ -1,0 +1,13 @@
+{
+  "name": "nailtalk-room",
+  "version": "1.0.0",
+  "description": "Strona do rezerwacji wizyt na paznokcie dla Nailtalk room (Maja Michalewska) z synchronizacją Kalendarza Google.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
