@@ -1,0 +1,9 @@
+{
+  "install": "node -e 'const major = Number(process.versions.node.split(\".\")[0]); if (major < 20) { console.error(\"Node.js >= 20 is required, found \" + process.versions.node); process.exit(1); }' && node --check server.mjs && node --check public/app.js",
+  "terminals": [
+    {
+      "name": "dev",
+      "command": "npm run dev"
+    }
+  ]
+}
