@@ -5,14 +5,17 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import {
+  readBookings,
+  saveBooking,
+  getStylistPin,
+  setStylistPin,
+  getStorageInfo,
+} from './storage.mjs';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DATA_DIR = path.join(__dirname, 'data');
-const BOOKINGS_FILE = path.join(DATA_DIR, 'bookings.json');
-const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
-const DEFAULT_STYLIST_PIN = process.env.STYLIST_PIN || '2026';
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -175,51 +178,6 @@ function parseRFC3339ToWarsawDateAndMinutes(isoStr) {
     date: `${parts.year}-${parts.month}-${parts.day}`,
     minutes: Number(hour) * 60 + Number(parts.minute),
   };
-}
-
-async function ensureDataDir() {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-}
-
-async function readBookings() {
-  await ensureDataDir();
-  try {
-    const raw = await fs.readFile(BOOKINGS_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (err) {
-    if (err.code === 'ENOENT') return [];
-    throw err;
-  }
-}
-
-async function writeBookings(bookings) {
-  await ensureDataDir();
-  const tmpFile = `${BOOKINGS_FILE}.tmp`;
-  await fs.writeFile(tmpFile, JSON.stringify(bookings, null, 2), 'utf8');
-  await fs.rename(tmpFile, BOOKINGS_FILE);
-}
-
-async function getStylistPin() {
-  if (process.env.STYLIST_PIN) return process.env.STYLIST_PIN;
-  await ensureDataDir();
-  try {
-    const raw = await fs.readFile(SETTINGS_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.stylistPin === 'string' && parsed.stylistPin.length >= 4) {
-      return parsed.stylistPin;
-    }
-  } catch {
-    // default fallback
-  }
-  return DEFAULT_STYLIST_PIN;
-}
-
-async function setStylistPin(newPin) {
-  await ensureDataDir();
-  const tmpFile = `${SETTINGS_FILE}.tmp`;
-  await fs.writeFile(tmpFile, JSON.stringify({ stylistPin: newPin }, null, 2), 'utf8');
-  await fs.rename(tmpFile, SETTINGS_FILE);
 }
 
 async function isAuthorizedStylist(req) {
@@ -725,8 +683,7 @@ const server = http.createServer(async (req, res) => {
         newBooking.calendarEventLink = calResult.eventLink;
       }
 
-      bookings.push(newBooking);
-      await writeBookings(bookings);
+      await saveBooking(newBooking);
 
       return sendJson(res, 201, { booking: newBooking });
     }
@@ -766,7 +723,7 @@ const server = http.createServer(async (req, res) => {
         calendarRemoved = await deleteGcalendarEvent(booking.calendarEventId, booking.date);
       }
 
-      await writeBookings(bookings);
+      await saveBooking(booking);
       return sendJson(res, 200, { booking, calendarRemoved });
     }
 
@@ -783,5 +740,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Nailtalk room działa lokalnie pod adresem http://localhost:${PORT}`);
+  const storage = getStorageInfo();
+  console.log(
+    `Nailtalk room działa pod adresem http://localhost:${PORT} (storage: ${storage.mode})`
+  );
 });
