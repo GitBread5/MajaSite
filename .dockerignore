@@ -1,0 +1,8 @@
+.git
+.github
+.agents
+data
+node_modules
+*.log
+.DS_Store
+README.md

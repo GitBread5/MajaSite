@@ -34,3 +34,24 @@ Serwer domyślnie słucha na porcie `3000` (można nadpisać zmienną `PORT`, a 
 ```bash
 PORT=8080 STYLIST_PIN=1234 npm start
 ```
+
+## Hosting za darmo: Google Cloud Run + Firestore
+
+Projekt jest przygotowany do uruchomienia na **Google Cloud Run** z trwałym zapisem rezerwacji i PIN-u w **Firestore** (bez dodatkowych zależności npm — [storage.mjs](storage.mjs) używa natywnego REST API Firestore na Cloud Run, a lokalnie automatycznie korzysta z plików `data/*.json`).
+
+Zmienne środowiskowe:
+- `STORAGE_MODE`: `auto` (domyślnie: Firestore na Cloud Run lub gdy ustawione jest `GOOGLE_CLOUD_PROJECT` / `FIRESTORE_PROJECT_ID`, lokalnie `data/*.json`), `firestore` lub `local`.
+- `FIRESTORE_PROJECT_ID` / `GOOGLE_CLOUD_PROJECT`: ID projektu GCP (na Cloud Run wykrywane automatycznie).
+- `FIRESTORE_DATABASE`: nazwa bazy Firestore (domyślnie `(default)`).
+- `STYLIST_PIN`: opcjonalny stały PIN stylistki.
+
+Przykładowe wdrożenie (po włączeniu Firestore w trybie Native i usług Cloud Run / Cloud Build):
+
+```bash
+gcloud run deploy nailtalk-room \
+  --source . \
+  --region europe-central2 \
+  --allow-unauthenticated \
+  --set-env-vars STORAGE_MODE=firestore
+```
+
